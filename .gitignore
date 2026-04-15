@@ -1,0 +1,30 @@
+# Environment files - NEVER commit real credentials
+.env
+.env.local
+.env.production
+
+# Dependencies
+node_modules/
+
+# Logs
+logs/
+*.log
+*.txt
+
+# Data files (large, not needed in repo)
+data/historical/
+data/candles/
+data/backtest_results.json
+data/optimization_results.json
+data/short_term_opt_results.json
+
+# Backups
+backups/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
