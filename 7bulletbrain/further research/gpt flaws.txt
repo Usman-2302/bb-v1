@@ -1,0 +1,148 @@
+Where This Plan Is Weak or Risky
+
+This is the important part.
+
+⚠️ 1. No true edge definition
+
+Right now your “edge” is:
+
+“Many good rules + discipline”
+
+That’s risk control, not alpha.
+
+Indicators used:
+
+RSI
+
+BB
+
+Volume
+
+Trend filters
+
+These are crowded and widely known.
+
+👉 Result:
+
+You will avoid disasters
+
+You may still underperform buy-and-hold in strong bull markets
+
+Flat or choppy markets will grind you via fees
+
+This is not fatal — but you must accept it.
+
+⚠️ 2. Too many gates can cause over-filtering
+
+12 safety gates + high entry score thresholds means:
+
+Low trade frequency
+
+Missed opportunities
+
+Long idle periods
+
+This is psychologically fine, but statistically dangerous if:
+
+you don’t get enough trades to let expectancy play out
+
+You need minimum trade frequency targets.
+
+⚠️ 3. No market-regime specialization
+
+Your system treats:
+
+strong bull
+
+chop
+
+high-vol dump
+almost the same (with tighter filters)
+
+Professionals do:
+
+different logic per regime
+
+Right now:
+
+one system, many filters
+
+That’s simpler, but less efficient.
+
+⚠️ 4. Correlation logic is under-specified
+
+You mention correlation limits, but:
+
+Is it static?
+
+Based on BTC beta?
+
+Rolling window?
+
+Sector clusters?
+
+If this stays vague, it becomes a false sense of safety.
+
+⚠️ 5. Execution risk is underestimated
+
+Paper logic ≠ live reality.
+
+Real issues:
+
+Binance partial fills
+
+Slippage during volatility
+
+Fees killing partial exits
+
+WebSocket desync
+
+Sudden symbol halts
+
+Your plan mentions this, but doesn’t stress it enough.
+
+3. Will It Make Money?
+Brutally honest scenarios:
+🟢 Bull market (BTC trending cleanly)
+
+Yes, modestly
+
+Likely underperforms aggressive strategies
+
+Survives pullbacks better
+
+🟡 Choppy market
+
+Flat to slightly negative
+
+Fees + stop-outs accumulate
+
+Survival depends on gate strictness
+
+🔴 Crash / Black swan
+
+This is where BulletBrain shines
+
+Most bots die, this one lives
+
+So:
+
+This is a “don’t lose big” system first, “make money” second.
+
+That’s not bad — it’s just a choice.
+
+4. The Real Question You Must Answer
+
+Ask yourself this:
+
+“Do I want a bot that survives 5 years, or a bot that looks smart in backtests?”
+
+Your plan clearly chooses survival.
+
+That’s good — but then:
+
+expectations must be adjusted
+
+marketing language must change
+
+future enhancements must add edge, not complexity

@@ -1,0 +1,273 @@
+Good — now we move from *theoretical sound* to *live-market reliable*.
+I’ll go layer by layer and call out **specific flaws + concrete upgrades**.
+
+---
+
+# 1. ENTRY STRATEGIES — PRACTICAL FLAWS & FIXES
+
+## Flaw 1: Indicator overlap (false confidence)
+
+RSI, BB, momentum, volume are **not independent**.
+In live markets they often agree *right before failure*.
+
+### Fix (important)
+
+Introduce **indicator independence weighting**:
+
+* Penalize signals that trigger together too fast
+* Require *time separation* between confirmations
+
+**Upgrade**
+
+* Add `signal_spacing_ms` (e.g. RSI signal must precede volume by X candles)
+* Reduce score if confirmations appear in same candle
+
+This filters “crowded obvious trades”.
+
+---
+
+## Flaw 2: Entry ignores orderbook reality
+
+Indicators say “buy”, but:
+
+* spread is wide
+* orderbook is thin
+* slippage destroys R:R
+
+### Fix
+
+Add a **micro-liquidity gate**:
+
+* Max spread %
+* Min top-of-book depth (e.g. 10× position size)
+* Reject entries during sudden book vacuum
+
+This is critical for small & mid caps.
+
+---
+
+## Flaw 3: No “failed setup memory”
+
+Markets repeat patterns that **already failed recently**.
+
+### Fix
+
+Add **setup cooldown memory**:
+
+* If a setup on a symbol fails → block same setup for N candles
+* Different setup types tracked separately
+
+This alone reduces churn dramatically.
+
+---
+
+# 2. RISK MANAGEMENT — REAL-WORLD GAPS
+
+## Flaw 4: ATR stops don’t account for volatility regime shifts
+
+ATR expands *after* volatility, not before.
+
+### Fix
+
+Use **ATR × regime multiplier**
+
+* Calm market → tighter
+* Expansion phase → wider
+* Post-spike → shrink again
+
+Regime can be as simple as:
+
+* ATR slope
+* BB width acceleration
+
+---
+
+## Flaw 5: Portfolio heat is static
+
+Static heat caps ignore market quality.
+
+### Fix
+
+Make portfolio heat **adaptive**:
+
+* Strong trend → allow slightly higher heat
+* Chop → aggressively cap heat
+* Post-loss → auto-decrease heat ceiling
+
+This prevents death by slow bleed.
+
+---
+
+## Flaw 6: Correlation logic too coarse
+
+BTC correlation ≠ sector correlation.
+
+### Fix
+
+Introduce **cluster correlation**:
+
+* Majors
+* ETH ecosystem
+* Meme/high-beta
+* AI/DeFi
+
+Limit exposure **per cluster**, not just per BTC.
+
+---
+
+# 3. EXIT SYSTEM — HIDDEN LIVE TRADING PROBLEMS
+
+## Flaw 7: Partial exits can backfire in real fees
+
+Even with logic, partials often:
+
+* increase fees
+* worsen average exit price
+
+### Fix
+
+Add **partial viability check**:
+Only allow partials if:
+
+* position size > X
+* projected net gain after fees > Y
+  Else:
+* full-size trailing stop only
+
+This should be automatic, not configurable.
+
+---
+
+## Flaw 8: Trailing stops react too slowly to dumps
+
+ATR trails lag during fast cascades.
+
+### Fix
+
+Add **velocity-based emergency trail**
+
+* If price drops faster than historical norm → tighten instantly
+* Uses candle body speed, not ATR
+
+This saves capital during flash drops.
+
+---
+
+## Flaw 9: No “time decay exit”
+
+Some trades don’t fail — they just rot.
+
+### Fix
+
+Add **time-in-trade decay**
+
+* If trade doesn’t reach +X R within Y time → exit at market or tighten hard
+* Different Y for trend vs mean-reversion trades
+
+Professionals do this constantly.
+
+---
+
+# 4. WORKFLOW & HANDLING — OPERATIONAL RISKS
+
+## Flaw 10: WebSocket trust assumption
+
+WebSockets **will** desync or freeze.
+
+### Fix (mandatory)
+
+Add:
+
+* heartbeat validation
+* periodic REST reconciliation
+* auto-restart logic on stale data
+
+No reconciliation = silent account drift.
+
+---
+
+## Flaw 11: Execution confirmation not strict enough
+
+Order sent ≠ order filled.
+
+### Fix
+
+Enforce **execution state machine**:
+
+* SENT → PARTIAL → FILLED → FAILED
+* No downstream logic until confirmed
+* Timeout-based cancel & re-place
+
+This prevents phantom positions.
+
+---
+
+## Flaw 12: Bot doesn’t learn from its own behavior
+
+You log — but don’t *act* on logs.
+
+### Fix
+
+Add **self-diagnostics**:
+Track:
+
+* stop hit vs TP hit ratio per strategy
+* slippage per symbol
+* time-of-day performance
+
+Then:
+
+* auto-disable weak strategies
+* auto-tighten filters where loss clusters appear
+
+No ML needed. Pure stats.
+
+---
+
+# 5. STRUCTURAL ENHANCEMENT (HIGH VALUE)
+
+## Convert “one big system” into **strategy lanes**
+
+Instead of one scoring engine:
+
+* Lane A: Trend continuation
+* Lane B: Mean reversion
+* Lane C: Breakout failure
+
+Each lane:
+
+* has own risk limits
+* own exits
+* own cooldowns
+
+They share capital, not logic.
+
+This increases reliability without complexity explosion.
+
+---
+
+# FINAL VERDICT AFTER REFINEMENT
+
+With these upgrades:
+
+* **Reliability jumps significantly**
+* Drawdown behavior improves
+* Churn reduces
+* Live-trading friction addressed
+
+This becomes:
+
+> “A conservative professional-grade execution system with modest alpha.”
+
+That’s a **good and honest system**.
+
+---
+
+### Next best step (pick one):
+
+1. Redesign entry layer with independence + liquidity
+2. Deep-dive correlation & cluster risk
+3. Turn exits into a state machine
+4. Stress-test worst-case live scenarios (mentally)
+
+Tell me which one to tackle next.

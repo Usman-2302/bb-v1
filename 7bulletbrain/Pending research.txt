@@ -1,0 +1,24 @@
+https://pyquantlab.medium.com/
+doc
+
+Gitingest.com
+repo2txt
+
+{"Hummingbot" (Institutional grade, very complex, great for market making logic).
+"Superalgos" (Visual strategy builder, huge library of indicators).
+"Passivbot" (Excellent grid trading logic, very different from your plan but great for "safety").}
+
+https://github.com/topics/crypto-bot
+
+https://medium.com/@gwrx2005/top-10-ai-powered-crypto-trading-repositories-on-github-0041862546b6
+
+
+
+github.com/jesse-ai/jesse
+Jesse AI (Best for "ATR & Volatility")
+
+github.com/QuantConnect/Lean
+QuantConnect / LEAN (Best for "Commodities")
+
+https://github.com/hummingbot/hummingbot
+

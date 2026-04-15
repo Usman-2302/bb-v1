@@ -1,0 +1,1126 @@
+# BulletBrain Implementation Guide
+## Professional Development Workflow with Antigravity IDE
+
+**Project:** BulletBrain Crypto Trading Bot  
+**IDE:** Antigravity Premium  
+**Stack:** Node.js + MongoDB + CCXT + Telegraf  
+
+---
+
+## PHASE 1: PROJECT INITIALIZATION (Day 1)
+
+### Step 1.1: Create Project in Antigravity
+
+```bash
+# In Antigravity terminal
+mkdir bulletbrain-bot
+cd bulletbrain-bot
+npm init -y
+```
+
+**Configure package.json:**
+```json
+{
+  "name": "bulletbrain-bot",
+  "version": "1.0.0",
+  "description": "Professional crypto trading bot with 11-layer risk management",
+  "main": "src/app.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js",
+    "test": "jest --coverage",
+    "lint": "eslint src/**/*.js",
+    "format": "prettier --write src/**/*.js",
+    "backtest": "node src/tools/backtest.js",
+    "paper": "NODE_ENV=paper node src/app.js",
+    "live": "NODE_ENV=production node src/app.js"
+  },
+  "keywords": ["crypto", "trading", "bot", "automated"],
+  "author": "Your Name",
+  "license": "MIT"
+}
+```
+
+---
+
+### Step 1.2: Install Core Dependencies
+
+```bash
+# Core trading libraries
+npm install ccxt@4.2.25          # Exchange connectivity
+npm install mongoose@8.0.3       # MongoDB ORM
+npm install telegraf@4.15.0      # Telegram bot
+npm install winston@3.11.0       # Logging
+npm install dotenv@16.3.1        # Environment variables
+
+# Utility libraries
+npm install axios@1.6.5          # HTTP requests
+npm install lodash@4.17.21       # Data manipulation
+npm install date-fns@3.0.6       # Date handling
+npm install uuid@9.0.1           # Unique IDs
+
+# Development tools
+npm install --save-dev nodemon@3.0.2      # Auto-restart
+npm install --save-dev eslint@8.56.0      # Linting
+npm install --save-dev prettier@3.1.1     # Code formatting
+npm install --save-dev jest@29.7.0        # Testing
+npm install --save-dev @types/node@20.10.6 # TypeScript types (for IDE hints)
+```
+
+---
+
+### Step 1.3: Professional File Structure
+
+```
+bulletbrain-bot/
+│
+├── .github/                    # GitHub workflows
+│   └── workflows/
+│       ├── test.yml           # Automated testing
+│       └── deploy.yml         # Auto-deployment
+│
+├── config/                     # Configuration files
+│   ├── exchange.config.js     # Exchange settings
+│   ├── database.config.js     # MongoDB settings
+│   ├── telegram.config.js     # Telegram bot config
+│   └── constants.js           # System constants
+│
+├── src/                        # Main source code
+│   │
+│   ├── app.js                 # Main entry point
+│   │
+│   ├── controllers/           # Strategy decision logic
+│   │   ├── EntryController.js
+│   │   ├── ExitController.js
+│   │   └── RegimeController.js
+│   │
+│   ├── executors/             # Order execution mechanics
+│   │   ├── OrderExecutor.js
+│   │   ├── PositionMonitor.js
+│   │   └── TrailingStopExecutor.js
+│   │
+│   ├── providers/             # Data aggregation
+│   │   ├── MarketDataProvider.js
+│   │   ├── IndicatorProvider.js
+│   │   ├── OrderBookProvider.js
+│   │   └── WebSocketManager.js
+│   │
+│   ├── strategies/            # Entry strategy implementations
+│   │   ├── BollingerMeanReversion.js
+│   │   ├── VolumeWeightedMomentum.js
+│   │   ├── RSIDivergence.js
+│   │   ├── SupportResistance.js
+│   │   └── SentimentBonus.js
+│   │
+│   ├── gates/                 # Safety gate validators
+│   │   ├── EMA200Gate.js
+│   │   ├── TimeRiskGate.js
+│   │   ├── BTCStabilityGate.js
+│   │   ├── PortfolioHeatGate.js
+│   │   ├── BulletAvailabilityGate.js
+│   │   ├── DuplicatePositionGate.js
+│   │   ├── CorrelationGate.js
+│   │   ├── MarketRegimeGate.js
+│   │   ├── EventRiskGate.js
+│   │   ├── SlippageGate.js
+│   │   ├── DailyLossGate.js
+│   │   ├── CoinCooldownGate.js
+│   │   └── OrderflowGate.js         # NEW
+│   │
+│   ├── risk/                  # Risk management modules
+│   │   ├── BulletManager.js
+│   │   ├── PortfolioHeatManager.js
+│   │   ├── DrawdownProtector.js
+│   │   ├── DailyLossMonitor.js
+│   │   ├── CoinCooldownManager.js
+│   │   └── CorrelationManager.js
+│   │
+│   ├── exits/                 # Exit tier implementations
+│   │   ├── PartialExitManager.js
+│   │   ├── ROITableManager.js       # NEW
+│   │   ├── TrailingStopManager.js
+│   │   ├── ExhaustionDetector.js
+│   │   ├── HardStopManager.js
+│   │   └── EmergencyProtocol.js
+│   │
+│   ├── models/                # MongoDB schemas
+│   │   ├── Trade.js
+│   │   ├── MarketState.js
+│   │   ├── Cooldown.js
+│   │   └── PerformanceMetrics.js
+│   │
+│   ├── services/              # External service integrations
+│   │   ├── BinanceService.js
+│   │   ├── CoinGeckoService.js
+│   │   ├── TelegramService.js
+│   │   └── LoggerService.js
+│   │
+│   ├── utils/                 # Helper functions
+│   │   ├── indicators.js      # RSI, EMA, ATR, Bollinger
+│   │   ├── calculations.js    # Math helpers
+│   │   ├── validators.js      # Data validation
+│   │   ├── formatters.js      # Output formatting
+│   │   └── errors.js          # Custom error classes
+│   │
+│   ├── workers/               # Background processes
+│   │   ├── MarketScanner.js   # 15-min opportunity scan
+│   │   ├── PositionMonitor.js # 5-sec position tracking
+│   │   ├── HealthChecker.js   # Hourly health check
+│   │   └── StateManager.js    # State persistence (NEW)
+│   │
+│   └── tools/                 # Development utilities
+│       ├── backtest.js        # Backtesting engine
+│       ├── paperTrade.js      # Paper trading mode
+│       ├── dataDownloader.js  # Historical data fetcher
+│       └── optimizer.js       # Parameter optimizer
+│
+├── tests/                      # Test suites
+│   ├── unit/
+│   │   ├── indicators.test.js
+│   │   ├── bulletManager.test.js
+│   │   └── gates.test.js
+│   ├── integration/
+│   │   ├── entry.test.js
+│   │   └── exit.test.js
+│   └── e2e/
+│       └── fullCycle.test.js
+│
+├── logs/                       # Application logs
+│   ├── trades.log
+│   ├── errors.log
+│   ├── system.log
+│   └── performance.log
+│
+├── backups/                    # Database backups
+│   └── trades_YYYY-MM-DD.json
+│
+├── data/                       # Historical data cache
+│   └── candles/
+│       ├── BTCUSDT_4h.json
+│       └── ETHUSDT_4h.json
+│
+├── docs/                       # Documentation
+│   ├── API.md
+│   ├── DEPLOYMENT.md
+│   ├── TRADING_LOGIC.md
+│   └── RISK_MANAGEMENT.md
+│
+├── .env.example               # Example environment variables
+├── .env                       # Actual env vars (gitignored)
+├── .gitignore
+├── .eslintrc.json            # ESLint configuration
+├── .prettierrc.json          # Prettier configuration
+├── jest.config.js            # Jest test configuration
+├── ecosystem.config.js       # PM2 configuration
+├── docker-compose.yml        # Local MongoDB setup
+├── Dockerfile                # Container deployment
+├── README.md
+└── package.json
+```
+
+---
+
+### Step 1.4: Create Essential Config Files
+
+#### `.env.example`
+```bash
+# Exchange API
+BINANCE_API_KEY=your_api_key_here
+BINANCE_API_SECRET=your_api_secret_here
+
+# Database
+MONGODB_URI=mongodb://localhost:27017/bulletbrain
+
+# Telegram
+TELEGRAM_BOT_TOKEN=your_bot_token_here
+TELEGRAM_CHAT_ID=your_chat_id_here
+
+# System
+NODE_ENV=development
+INITIAL_CAPITAL=80
+LOG_LEVEL=info
+
+# VPS (for production)
+VPS_IP=
+VPS_SSH_KEY=
+```
+
+#### `.gitignore`
+```
+# Dependencies
+node_modules/
+package-lock.json
+
+# Environment
+.env
+.env.local
+.env.production
+
+# Logs
+logs/*.log
+*.log
+
+# Backups
+backups/*.json
+
+# Data cache
+data/candles/*.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Testing
+coverage/
+.nyc_output/
+
+# PM2
+.pm2/
+```
+
+#### `.eslintrc.json`
+```json
+{
+  "env": {
+    "node": true,
+    "es2021": true,
+    "jest": true
+  },
+  "extends": "eslint:recommended",
+  "parserOptions": {
+    "ecmaVersion": 2021,
+    "sourceType": "module"
+  },
+  "rules": {
+    "no-console": "off",
+    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }],
+    "semi": ["error", "always"],
+    "quotes": ["error", "single"],
+    "indent": ["error", 2]
+  }
+}
+```
+
+#### `.prettierrc.json`
+```json
+{
+  "singleQuote": true,
+  "trailingComma": "es5",
+  "tabWidth": 2,
+  "semi": true,
+  "printWidth": 100,
+  "arrowParens": "always"
+}
+```
+
+#### `jest.config.js`
+```javascript
+export default {
+  testEnvironment: 'node',
+  coveragePathIgnorePatterns: ['/node_modules/'],
+  testMatch: ['**/tests/**/*.test.js'],
+  collectCoverageFrom: ['src/**/*.js'],
+  coverageThreshold: {
+    global: {
+      branches: 70,
+      functions: 70,
+      lines: 70,
+      statements: 70
+    }
+  }
+};
+```
+
+#### `ecosystem.config.js` (PM2)
+```javascript
+module.exports = {
+  apps: [
+    {
+      name: 'bulletbrain-bot',
+      script: './src/app.js',
+      instances: 1,
+      autorestart: true,
+      watch: false,
+      max_memory_restart: '500M',
+      env: {
+        NODE_ENV: 'production'
+      },
+      error_file: './logs/pm2-error.log',
+      out_file: './logs/pm2-out.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+      merge_logs: true
+    }
+  ]
+};
+```
+
+#### `docker-compose.yml` (Local MongoDB)
+```yaml
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: bulletbrain-mongo
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: bulletbrain
+
+volumes:
+  mongo_data:
+```
+
+---
+
+## PHASE 2: ANTIGRAVITY WORKFLOW SETUP (Day 1-2)
+
+### Step 2.1: Configure Antigravity Premium Features
+
+#### Enable AI Code Completion
+```
+Settings → AI Assistant → Enable:
+✓ Code completion
+✓ Error detection
+✓ Refactoring suggestions
+✓ Documentation generation
+```
+
+#### Setup Version Control in Antigravity
+```bash
+git init
+git add .
+git commit -m "Initial BulletBrain setup"
+
+# Create GitHub repo
+gh repo create bulletbrain-bot --private --source=. --remote=origin
+git push -u origin main
+```
+
+#### Configure Antigravity Tasks
+```json
+// .antigravity/tasks.json
+{
+  "tasks": [
+    {
+      "label": "Start Dev Server",
+      "type": "shell",
+      "command": "npm run dev",
+      "group": "build"
+    },
+    {
+      "label": "Run Tests",
+      "type": "shell",
+      "command": "npm test",
+      "group": "test"
+    },
+    {
+      "label": "Lint Code",
+      "type": "shell",
+      "command": "npm run lint",
+      "group": "test"
+    },
+    {
+      "label": "Start MongoDB",
+      "type": "shell",
+      "command": "docker-compose up -d",
+      "group": "build"
+    },
+    {
+      "label": "Backtest Strategy",
+      "type": "shell",
+      "command": "npm run backtest",
+      "group": "build"
+    }
+  ]
+}
+```
+
+#### Setup Debugging Configuration
+```json
+// .antigravity/launch.json
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "Debug Bot",
+      "skipFiles": ["<node_internals>/**"],
+      "program": "${workspaceFolder}/src/app.js",
+      "env": {
+        "NODE_ENV": "development"
+      }
+    },
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "Debug Tests",
+      "program": "${workspaceFolder}/node_modules/jest/bin/jest.js",
+      "args": ["--runInBand"],
+      "console": "integratedTerminal"
+    }
+  ]
+}
+```
+
+---
+
+### Step 2.2: Development Best Practices in Antigravity
+
+#### Use Multi-Cursor Editing
+```
+Ctrl+D (Windows/Linux) / Cmd+D (Mac) - Select next occurrence
+Alt+Click - Add cursor at position
+Ctrl+Alt+Down/Up - Add cursor above/below
+```
+
+**Example Use Case:**
+```javascript
+// Select all "coin.price" and edit simultaneously
+const price = coin.price;
+const volume = coin.volume;
+const rsi = coin.rsi;
+// Change all "coin." to "data." in one action
+```
+
+#### Use Code Snippets
+Create `.antigravity/snippets/javascript.json`:
+```json
+{
+  "Async Function": {
+    "prefix": "afn",
+    "body": [
+      "async function ${1:functionName}(${2:params}) {",
+      "  try {",
+      "    ${3:// Implementation}",
+      "  } catch (error) {",
+      "    logger.error(`${1:functionName} failed: \\${error.message}`);",
+      "    throw error;",
+      "  }",
+      "}"
+    ]
+  },
+  "Logger Info": {
+    "prefix": "logi",
+    "body": "logger.info('${1:message}', ${2:data});"
+  },
+  "Try-Catch Block": {
+    "prefix": "tryc",
+    "body": [
+      "try {",
+      "  ${1:// code}",
+      "} catch (error) {",
+      "  logger.error('${2:operation} failed:', error);",
+      "  ${3:// handle error}",
+      "}"
+    ]
+  }
+}
+```
+
+#### Enable Real-Time Collaboration (if team)
+```
+Antigravity → Live Share → Start Collaboration Session
+Share URL with team members
+```
+
+---
+
+## PHASE 3: ESSENTIAL TOOLS & INTEGRATIONS
+
+### Tool 1: MongoDB Compass (Database GUI)
+```bash
+# Install MongoDB Compass
+# Download from: https://www.mongodb.com/products/compass
+
+# Connect to local MongoDB
+mongodb://localhost:27017/bulletbrain
+```
+
+**Why:** Visual interface to inspect trades, debug queries
+
+---
+
+### Tool 2: Postman / Insomnia (API Testing)
+```bash
+# Test Binance API before coding
+GET https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT
+
+# Test order placement (testnet)
+POST https://testnet.binance.vision/api/v3/order/test
+```
+
+**Why:** Validate exchange connectivity without writing code
+
+---
+
+### Tool 3: PM2 (Process Management)
+```bash
+npm install -g pm2
+
+# Start bot
+pm2 start ecosystem.config.js
+
+# Monitor
+pm2 monit
+
+# Logs
+pm2 logs bulletbrain-bot
+
+# Auto-restart on server reboot
+pm2 startup
+pm2 save
+```
+
+**Why:** Production-grade process management, auto-restart on crash
+
+---
+
+### Tool 4: GitHub Actions (CI/CD)
+Create `.github/workflows/test.yml`:
+```yaml
+name: Test & Lint
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Run linter
+        run: npm run lint
+      
+      - name: Run tests
+        run: npm test
+      
+      - name: Upload coverage
+        uses: codecov/codecov-action@v3
+```
+
+**Why:** Automated testing on every commit
+
+---
+
+### Tool 5: Sentry (Error Tracking)
+```bash
+npm install @sentry/node
+
+# In src/app.js
+import * as Sentry from '@sentry/node';
+
+Sentry.init({
+  dsn: process.env.SENTRY_DSN,
+  environment: process.env.NODE_ENV,
+  tracesSampleRate: 1.0
+});
+```
+
+**Why:** Track crashes and errors in production
+
+---
+
+### Tool 6: Grafana + Prometheus (Monitoring - Optional)
+```bash
+# For advanced monitoring (Month 2+)
+# Tracks: CPU usage, API calls, trade frequency, win rate
+```
+
+**Why:** Visual dashboards for system health
+
+---
+
+## PHASE 4: DEVELOPMENT WORKFLOW (Week 1-6)
+
+### Week 1: Foundation (Implement in Order)
+
+#### Day 1: Project Setup
+```
+✓ Initialize project structure
+✓ Install dependencies
+✓ Configure Antigravity
+✓ Setup MongoDB locally
+✓ Test Binance API connection
+```
+
+#### Day 2: Core Models
+```javascript
+// Implement in order:
+1. src/models/Trade.js
+2. src/models/MarketState.js
+3. src/models/Cooldown.js
+4. src/services/LoggerService.js
+5. src/utils/validators.js
+```
+
+#### Day 3: Data Providers
+```javascript
+// Implement:
+1. src/providers/WebSocketManager.js (with heartbeat!)
+2. src/services/BinanceService.js
+3. src/providers/MarketDataProvider.js
+```
+
+**Test immediately:**
+```bash
+node src/providers/WebSocketManager.js
+# Should connect and stream BTC price
+```
+
+#### Day 4: Indicators
+```javascript
+// Implement all indicators:
+1. src/utils/indicators.js
+   - calculateRSI()
+   - calculateEMA()
+   - calculateATR()
+   - calculateBollinger()
+
+// Write unit tests:
+tests/unit/indicators.test.js
+```
+
+**Test:**
+```bash
+npm test tests/unit/indicators.test.js
+```
+
+#### Day 5-7: State Manager + Error Handling
+```javascript
+// CRITICAL implementations:
+1. src/workers/StateManager.js (self-heal)
+2. src/executors/OrderExecutor.js (state machine)
+3. Add error handling to all files
+```
+
+---
+
+### Week 2: Entry System
+
+#### Day 8-9: Strategies
+```javascript
+// Implement in parallel:
+1. src/strategies/BollingerMeanReversion.js
+2. src/strategies/VolumeWeightedMomentum.js
+3. src/strategies/RSIDivergence.js
+4. src/strategies/SupportResistance.js
+5. src/strategies/SentimentBonus.js
+```
+
+#### Day 10-12: Safety Gates
+```javascript
+// Implement all 13 gates:
+src/gates/*.js
+
+// Test each gate individually:
+tests/unit/gates/*.test.js
+```
+
+#### Day 13-14: Entry Controller
+```javascript
+src/controllers/EntryController.js
+// Integrates: strategies + gates + scoring
+
+// Test full entry flow:
+tests/integration/entry.test.js
+```
+
+---
+
+### Week 3: Exit System
+
+#### Day 15-17: Exit Managers
+```javascript
+1. src/exits/PartialExitManager.js
+2. src/exits/ROITableManager.js (NEW)
+3. src/exits/TrailingStopManager.js
+4. src/exits/ExhaustionDetector.js
+5. src/exits/HardStopManager.js
+```
+
+#### Day 18-19: Exit Controller
+```javascript
+src/controllers/ExitController.js
+// Orchestrates all exit tiers
+
+tests/integration/exit.test.js
+```
+
+#### Day 20-21: Risk Managers
+```javascript
+1. src/risk/BulletManager.js
+2. src/risk/PortfolioHeatManager.js
+3. src/risk/DrawdownProtector.js
+4. src/risk/DailyLossMonitor.js
+```
+
+---
+
+### Week 4: Paper Trading
+
+#### Day 22-24: Paper Trading Mode
+```javascript
+src/tools/paperTrade.js
+// Simulates trades without real money
+
+// Run paper trading:
+npm run paper
+```
+
+**Target:** 10+ simulated trades to validate logic
+
+#### Day 25-28: Bug Fixing
+```
+- Review all logs
+- Fix edge cases
+- Add missing validations
+- Improve error messages
+```
+
+---
+
+### Week 5: Backtesting
+
+#### Day 29-31: Backtesting Engine
+```javascript
+src/tools/backtest.js
+// Tests strategy on historical data
+
+// Download 6 months of data:
+node src/tools/dataDownloader.js BTCUSDT 4h 180
+```
+
+#### Day 32-35: Performance Analysis
+```
+- Run 100+ backtested trades
+- Analyze win rate, profit factor
+- Identify weak signals
+- Tune parameters
+```
+
+---
+
+### Week 6: Production Prep
+
+#### Day 36-38: VPS Setup
+```bash
+# Provision VPS (DigitalOcean/AWS)
+ssh root@your-vps-ip
+
+# Install Node.js, MongoDB, PM2
+curl -fsSL https://deb.nodesource.com/setup_18.x | bash -
+apt install -y nodejs
+npm install -g pm2
+
+# Clone repo
+git clone https://github.com/yourusername/bulletbrain-bot.git
+cd bulletbrain-bot
+npm install
+
+# Configure .env
+nano .env
+
+# Start with PM2
+pm2 start ecosystem.config.js
+pm2 save
+pm2 startup
+```
+
+#### Day 39-40: Live Testing (Small Capital)
+```
+Start with $40 (half capital)
+- Monitor first 5 trades closely
+- Verify Telegram notifications
+- Check state persistence after manual restart
+```
+
+#### Day 41-42: Full Deployment
+```
+Deploy remaining $40
+- All 7 bullets active
+- Full automation
+- Monitor 24/7 for first week
+```
+
+---
+
+## PHASE 5: ANTIGRAVITY PRODUCTIVITY TIPS
+
+### Tip 1: Use Antigravity's AI Chat
+```
+Press Ctrl+K (or Cmd+K)
+Ask: "How do I calculate RSI in JavaScript?"
+AI generates code snippets
+```
+
+### Tip 2: Integrated Terminal Splitting
+```
+Ctrl+` - Open terminal
+Ctrl+Shift+5 - Split terminal
+
+# Run simultaneously:
+Terminal 1: npm run dev
+Terminal 2: npm test -- --watch
+Terminal 3: docker-compose logs -f
+```
+
+### Tip 3: File Navigation Shortcuts
+```
+Ctrl+P - Quick open file
+Ctrl+Shift+F - Search across all files
+Ctrl+G - Go to line
+F12 - Go to definition
+```
+
+### Tip 4: Refactoring Tools
+```
+Right-click variable → Rename Symbol (F2)
+Right-click function → Extract to Method
+```
+
+### Tip 5: Git Integration
+```
+Antigravity sidebar → Source Control
+- Stage changes
+- Write commit message
+- Push directly from IDE
+```
+
+---
+
+## PHASE 6: DEPLOYMENT CHECKLIST
+
+### Pre-Deployment
+```
+✓ All tests passing (npm test)
+✓ Linter clean (npm run lint)
+✓ 50+ paper trades completed
+✓ Win rate >45% in paper mode
+✓ No crashes in 48-hour run
+✓ Binance API tested (spot trading only)
+✓ Telegram notifications working
+✓ MongoDB backups scheduled
+✓ VPS firewall configured
+✓ SSH key authentication enabled
+✓ Environment variables set
+✓ PM2 auto-restart configured
+```
+
+### Post-Deployment Monitoring
+```
+Day 1-3: Check every 4 hours
+Day 4-7: Check twice daily
+Week 2+: Check daily
+
+Monitor:
+- Telegram alerts
+- PM2 logs (pm2 logs)
+- MongoDB state
+- Win rate trends
+- Drawdown levels
+```
+
+---
+
+## PHASE 7: ESSENTIAL ANTIGRAVITY EXTENSIONS
+
+### Recommended Extensions
+```
+1. ESLint - Code linting
+2. Prettier - Code formatting
+3. GitLens - Enhanced Git
+4. MongoDB for VS Code - Database viewer
+5. REST Client - API testing
+6. Docker - Container management
+7. Todo Tree - Track TODOs in code
+```
+
+Install via Antigravity Extensions panel (Ctrl+Shift+X)
+
+---
+
+## PROFESSIONAL DEVELOPMENT PRACTICES
+
+### 1. Git Workflow
+```bash
+# Never commit directly to main
+git checkout -b feature/websocket-heartbeat
+
+# Work on feature
+git add src/providers/WebSocketManager.js
+git commit -m "feat: Add WebSocket heartbeat with REST fallback"
+
+# Push and create PR
+git push origin feature/websocket-heartbeat
+```
+
+### 2. Code Review Checklist
+```
+Before committing:
+✓ No console.logs (use logger)
+✓ No hardcoded values (use config)
+✓ Error handling present
+✓ Tests written
+✓ Comments on complex logic
+✓ No TODO markers left
+```
+
+### 3. Commit Message Convention
+```
+feat: Add new feature
+fix: Bug fix
+refactor: Code restructuring
+test: Adding tests
+docs: Documentation update
+chore: Maintenance tasks
+
+Example:
+feat(exits): Implement ROI table for small accounts
+fix(gates): Add null check in Bollinger calculation
+```
+
+### 4. Testing Strategy
+```javascript
+// Unit tests: Test single functions
+describe('calculateRSI', () => {
+  it('should return RSI between 0-100', () => {
+    const rsi = calculateRSI(candles, 14);
+    expect(rsi).toBeGreaterThanOrEqual(0);
+    expect(rsi).toBeLessThanOrEqual(100);
+  });
+});
+
+// Integration tests: Test workflows
+describe('Entry System', () => {
+  it('should score coin and pass gates', async () => {
+    const result = await entryController.evaluate(coin);
+    expect(result.decision).toBe('BUY');
+  });
+});
+
+// E2E tests: Full trade cycle
+describe('Complete Trade', () => {
+  it('should enter, monitor, and exit trade', async () => {
+    // Simulate full trade lifecycle
+  });
+});
+```
+
+### 5. Documentation Standards
+```javascript
+/**
+ * Calculates RSI (Relative Strength Index)
+ * @param {Array<Object>} candles - OHLCV candle data
+ * @param {number} period - RSI period (default: 14)
+ * @returns {number} RSI value between 0-100
+ * @throws {Error} If candles array is invalid
+ */
+function calculateRSI(candles, period = 14) {
+  // Implementation
+}
+```
+
+---
+
+## TROUBLESHOOTING GUIDE
+
+### Issue 1: MongoDB Connection Failed
+```bash
+# Check MongoDB running
+docker ps
+
+# Restart MongoDB
+docker-compose restart
+
+# Check logs
+docker-compose logs mongodb
+```
+
+### Issue 2: Binance API Errors
+```javascript
+// Enable debug mode
+const exchange = new ccxt.binance({
+  apiKey: process.env.BINANCE_API_KEY,
+  secret: process.env.BINANCE_API_SECRET,
+  enableRateLimit: true,
+  verbose: true // Logs all API calls
+});
+```
+
+### Issue 3: WebSocket Disconnects
+```javascript
+// Check heartbeat logs
+logger.info('Last WS heartbeat:', wsManager.lastHeartbeat);
+
+// Force reconnect
+wsManager.reconnect();
+```
+
+### Issue 4: Antigravity Performance Slow
+```
+- Disable unused extensions
+- Clear terminal buffer (Ctrl+K)
+- Reduce file watcher exclusions in settings
+- Close unused files
+```
+
+---
+
+## FINAL PRODUCTION ARCHITECTURE
+
+```
+┌─────────────────────────────────────────┐
+│         YOUR COMPUTER                   │
+│  Antigravity IDE + Git                  │
+└──────────────┬──────────────────────────┘
+               │ git push
+               ↓
+┌─────────────────────────────────────────┐
+│         GITHUB                          │
+│  Version Control + CI/CD                │
+└──────────────┬──────────────────────────┘
+               │ deploy
+               ↓
+┌─────────────────────────────────────────┐
+│         VPS (Singapore/Tokyo)           │
+│  ├─ Node.js 18                          │
+│  ├─ PM2 (process manager)               │
+│  ├─ MongoDB (database)                  │
+│  └─ BulletBrain Bot                     │
+└──────────────┬──────────────────────────┘
+               │
+               ├─→ Binance API (trading)
+               ├─→ CoinGecko API (data)
+               └─→ Telegram API (alerts)
+```
+
+---
+
+## SUCCESS METRICS
+
+### Week 1-2

@@ -1,0 +1,482 @@
+# Crypto Trading Bot Project: "The 8-Bullet Strategy"
+**Target Platform:** Binance (Spot)  
+**Tech Stack:** Node.js (MERN context), CCXT Library, MongoDB, Telegram API.
+
+---
+
+## 1. Core Philosophy & Constraints
+* **Realistic Goal:** Use the $80 as "tuition" to build an automated, emotionless portfolio manager.
+* **The "8-Bullet" Rule:** Binance has a ~$10 minimum per trade. The portfolio is divided into 8 distinct $10 "bullets" to manage risk and entry.
+* **Strategy Type:** Reactive (Trend-following & Mean Reversion) rather than Predictive.
+
+---
+
+## 2. Technical Architecture (MERN Context)
+* **Backend:** Node.js (High concurrency for WebSocket feeds).
+* **Exchange Layer:** CCXT (Universal library for future-proofing).
+* **Database:** MongoDB (Trade logging, state management, "Current High" tracking).
+* **Heartbeat:** `setInterval` or `while(true)` loops with `sleep` functions.
+* **Process Manager:** PM2 (For 24/7 uptime).
+* **Monitoring:** Telegram Bot (Real-time notifications for every trade).
+
+
+
+---
+
+## 3. The Strategy Toolkit
+
+### A. Core Strategies
+1.  **High-Water Mark DCA:** Buy $10 when the price drops 3% from its local peak (not just the last buy price).
+2.  **RSI Rubber Band:** Trigger buy logic only when 1h or 4h RSI is < 35 (Oversold).
+3.  **Trailing Stop-Buy:** After a dip, wait for a 1% "bounce" before executing to avoid "falling knives."
+4.  **Golden Cross:** Only allow buys if the 50-period MA is trending toward or above the 200-period MA.
+5.  **Volatility Squeeze:** Use Bollinger Bands to identify "quiet" periods before a breakout.
+
+### B. The Internal "Gatekeeper" Index
+Before any strategy executes, the "Market Weather" must be checked:
+* **Fear & Greed Index:** Only buy when sentiment is < 30 (Fear) or Neutral. Stop buying if > 80 (Extreme Greed).
+* **Funding Rates:** Check for "overheated" markets. If rates are too high, pause buying.
+* **BTC Dominance:** Gauge if Altcoins are safe or if liquidity is moving back to Bitcoin.
+
+---
+
+## 4. Execution Logic: Weighted Scoring
+Instead of a single "If/Else" statement, the bot uses a **Weighted Score** to decide trade size or validity:
+
+| Indicator | Weight | Condition |
+| :--- | :--- | :--- |
+| Price Drop | +2 | > 3.5% from peak |
+| RSI | +2 | < 30 (Oversold) |
+| Sentiment | +3 | Fear & Greed < 20 |
+| Time Throttler | **REQUIRED** | No trade if last trade was < 4 hours ago |
+
+**Logic:** * Score 0–3: Do nothing.
+* Score 4–5: Small Buy ($10).
+* Score 6+: Heavy Buy ($20).
+
+---
+
+## 5. Security & Risk Management
+* **API Permissions:** `Read` + `Spot Trading` only. **WITHDRAWALS DISABLED.**
+* **IP Whitelisting:** Restrict API access to the VPS/Local IP only.
+* **Slippage Buffer:** Use Limit orders or calculate a 0.1% buffer for Market orders.
+* **Time Throttling:** Prevent the bot from blowing through all $80 in one "crash hour."
+
+---
+
+## 6. Development Phases
+1.  **Phase 1:** API Connectivity & Balance Fetching (Node.js).
+2.  **Phase 2:** Sentiment Index Integration (Fetching external APIs).
+3.  **Phase 3:** Technical Indicator Engine (RSI, MA, Bollinger).
+4.  **Phase 4:** Weighted Scoring Logic (The "Brain").
+5.  **Phase 5:** Paper Trading (Simulating trades with $80 for 1 week).
+6.  **Phase 6:** Production Live.
+
+---
+
+
+---
+
+## 4. Exit Strategy (The "Sell" Brain)
+
+The exit logic is designed to maximize gains during "runs" while providing a hard safety net for capital preservation.
+
+### A. Dynamic Take Profit (The "Trailing" Logic)
+* **Activation Trigger:** The bot begins active exit monitoring once a position hits **+2.5% profit**.
+* **Trailing Stop-Loss Buffer:** Set at **0.8%**.
+    * *Logic:* If the price hits a peak of +5% and then retraces to +4.2%, the bot executes a **Market Sell**.
+* **The "All-Out" Rule:** To satisfy Binance's $10 minimum trade requirement, the bot will always liquidate **100%** of the position. No partial scaling.
+
+
+
+### B. Technical Exit Signals (The "Smart Sell")
+The bot will force an exit regardless of the trailing stop if any of the following "Exhaustion" signals are met:
+* **Volume Climax:** `Current_Volume > (Average_Volume * 2)` on the 15m chart while the price fails to make a new high (Signifies "Whale" distribution).
+* **EMA Over-Extension:** `Price > 5% distance from 20-period EMA`. (The "Rubber Band" effect; indicates an imminent mean-reversion).
+* **RSI Exhaustion:** 1h RSI crosses above **75** (Deep Overbought territory).
+
+### C. Global Market Safety Switch (The "BTC Guard")
+* **BTC Correlation Logic:** Continuous monitoring of Bitcoin’s 5-minute price action.
+* **Emergency Trigger:** If **BTC drops > 1.5% within 5 minutes**, the bot triggers an immediate **Market Sell** on all open Altcoin positions to avoid correlated flash crashes.
+
+### D. The "Zombie Trade" & Hard Stop
+* **Time-Based Exit:** If a trade remains open for **> 72 hours** and is not in at least 1% profit, sell immediately to reclaim the $10 "bullet."
+* **Hard Stop-Loss:** A fixed **-7% floor**. This is the ultimate "emergency brake" to prevent catastrophic loss.
+
+---
+
+## 5. Weighted Sell Scoring
+
+The bot calculates a **Sell Score** every 30 seconds. If the **Total Score >= 5**, an exit is triggered.
+
+| Indicator | Points | Condition |
+| :--- | :---: | :--- |
+| **Profit Level** | +3 | Current PnL > 5% |
+| **RSI Overbought** | +2 | RSI (1h) > 75 |
+| **Bollinger Band** | +2 | Price touches Upper Band |
+| **Sentiment** | +2 | Fear & Greed Index > 80 |
+| **Volume Climax** | +3 | Vol > 2x Average |
+| **BTC Safety** | **CRITICAL** | If BTC drops 1.5% in 5m, Score = 10 (Instant Sell) |
+
+---
+
+## 6. Execution & Error Handling
+
+* **Order Type Selection:** * **Standard Profit-Taking:** Limit Orders (to minimize maker fees).
+    * **Emergency/Trailing:** Market Orders (to ensure 100% execution speed).
+* **Fee Awareness:** The bot is hard-coded to ignore any "Sell" signal unless the current spread covers at least **1.2%** (covering 0.1% buy fee, 0.1% sell fee, and estimated 1% net profit minimum).
+* **Slippage Protection:** Market orders include a `priceSpread` check to ensure the order isn't filled at a price significantly worse than the last tick.
+
+---
+
+## 7. Database Schema (MongoDB/Mongoose)
+
+To track the 8 bullets and strategy performance, the following schema will be used:
+
+```javascript
+const TradeSchema = new mongoose.Schema({
+  symbol: { type: String, required: true }, // e.g., 'BTCUSDT'
+  status: { type: String, enum: ['OPEN', 'CLOSED'], default: 'OPEN' },
+  
+  // Entry Details
+  entryPrice: { type: Number, required: true },
+  quantity: { type: Number, required: true },
+  entryWeightScore: { type: Number },
+  entryTime: { type: Date, default: Date.now },
+  
+  // Exit Details
+  exitPrice: { type: Number },
+  exitTime: { type: Date },
+  pnlPercentage: { type: Number },
+  exitReason: { type: String }, // e.g., 'TrailingStop', 'BTCGuard', 'Zombie'
+  
+  // State Tracking
+  highestPriceReached: { type: Number }, // For Trailing Stop logic
+  isTrailingActive: { type: Boolean, default: false }
+}, { timestamps: true });.
+
+---
+
+## 7. Daily Routine & Coin Selection
+
+Since the portfolio is limited to $80, the bot must focus its "8 bullets" on quality assets rather than scanning the entire market.
+
+### A. The "Universe" Filter (Quality Control)
+The bot will only scan pairs that meet these criteria:
+* **Base Currency:** USDT pairs only.
+* **Liquidity:** 24h Trading Volume > $50M (prevents slippage).
+* **Rank:** Top 50 Market Cap (excludes low-cap "pump and dump" coins).
+
+### B. The "Hot-List" Scanner
+Every 4 hours, the bot refreshes its "focus list" by identifying:
+1. **The Dip Hunters:** Coins down 5-10% in the last 24h but still above their 200-day EMA.
+2. **The Momentum Gainers:** Coins with a 1h RSI between 40-50 (starting to recover from a dip).
+3. **Diversity Rule:** The bot will never allocate more than 2 bullets ($20) to a single coin to prevent over-exposure.
+
+---
+
+## 8. Database Schema (MongoDB/Mongoose)
+
+We will use a modular schema to track "Bullets" and their performance.
+
+```javascript
+const TradeSchema = new mongoose.Schema({
+  bulletId: { type: Number, required: true, min: 1, max: 8 }, // Tracking the 8 bullets
+  symbol: { type: String, required: true },
+  status: { type: String, enum: ['OPEN', 'CLOSED'], default: 'OPEN' },
+  
+  // Entry Data
+  entryPrice: { type: Number, required: true },
+  quantity: { type: Number, required: true },
+  entryScore: { type: Number }, // Log the weighted score at time of buy
+  entryTime: { type: Date, default: Date.now },
+  
+  // Exit Data
+  exitPrice: { type: Number },
+  exitTime: { type: Date },
+  pnlNet: { type: Number }, // Profit/Loss after fees
+  exitReason: { type: String }, // e.g., 'TrailingStop', 'BTCGuard', 'HardStop'
+  
+  // Live Tracking
+  highestPriceSeen: { type: Number }, // Updated every tick to manage Trailing Stop
+  isTrailingActive: { type: Boolean, default: false }
+}, { timestamps: true });
+
+
+/crypto-bullet-bot
+├── /src
+│   ├── /config         # API Keys, DB connection, Env vars
+│   ├── /models         # Mongoose schemas (Trade.js)
+│   ├── /services       # Binance API, Telegram service, Indicator engine
+│   ├── /strategies     # Weighted scoring logic (Buy/Sell)
+│   ├── /utils          # Logger, Formatters, Math helpers
+│   └── app.js          # Main entry point / WebSocket listener
+├── /logs               # Error and trade logs
+├── .env                # Secret keys (ignored by Git)
+└── package.json
+
+
+. Infrastructure & Deployment
+A. Hosting Environment
+Platform: DigitalOcean Droplet (Basic Plan) or Raspberry Pi 4/5.
+Operating System: Ubuntu 22.04 LTS.
+Process Manager: PM2 to ensure the bot restarts automatically after crashes or server reboots.
+pm2 start bot.js --name "bullet-bot"
+
+B. Monitoring & Remote Alerts
+Telegram Bot: Integrated via telegraf NPM package.
+Heartbeat: Every 1 hour, the bot sends a status update: "Bot Active | USDT Balance: $XX.XX | Open Trades: 2/8".
+Critical Alerts: Immediate Telegram notification for:
+Order Execution (Buy/Sell).
+API Errors (Rate limits or Authentication).
+BTC Guard Triggers.
+
+---
+
+## 12. System Work Flow & Data Architecture
+
+### A. Data Flow Path
+1. **Input Layer:** Binance WebSockets (Price) + External APIs (Sentiment).
+2. **Processing Layer:** Node.js logic calculating weighted scores.
+3. **Storage Layer:** MongoDB tracking Bullet allocation (1-8) and PnL.
+4. **Output Layer:** Binance REST API (Orders) + Telegram (Notifications).
+
+### B. Safety "Middleware" Flow
+* **Interceptor:** All Buy/Sell signals must pass through the `BTC_Guard` and `Rate_Limit_Manager` before reaching the Order Manager.
+* **Sync Loop:** A 5-minute recurring task verifies that MongoDB state matches Binance Account state.
+
+....//////.//............////////////................./////////////////////////////////........
+# Crypto Trading Bot Project: "The 8-Bullet Strategy"
+
+**Target Platform:** Binance (Spot)  
+**Tech Stack:** Node.js (MERN context), CCXT Library, MongoDB, Telegram API.
+
+---
+
+## 1. Core Philosophy & Constraints
+* **Realistic Goal:** Use the $80 as "tuition" to build an automated, emotionless portfolio manager.
+* **The "8-Bullet" Rule:** Binance has a ~$10 minimum per trade. The portfolio is divided into 8 distinct "bullets" to manage risk and entry.
+* **Strategy Type:** Reactive (Trend-following & Mean Reversion) rather than Predictive.
+
+---
+
+## 2. Technical Architecture (MERN Context)
+* **Backend:** Node.js (High concurrency for WebSocket feeds).
+* **Exchange Layer:** CCXT (Universal library for future-proofing).
+* **Database:** MongoDB (Trade logging, state management, "Current High" tracking).
+* **Heartbeat:** `setInterval` or `while(true)` loops with `sleep` functions.
+* **Process Manager:** PM2 (For 24/7 uptime).
+* **Monitoring:** Telegram Bot (Real-time notifications for every trade).
+
+### 2.1 Critical Architecture Updates (The "Reality Check")
+* **Bullet Sizing (The Dust Fix):**
+  * **Old:** $10.00 per bullet.
+  * **New:** **$12.00 per bullet.**
+  * *Reason:* Binance has a strict minimum order value (often $5–$10). If a $10 position drops 10%, it becomes $9.00 and is **unsellable** via API (trapped "dust"). A $12 buffer allows for a ~20% drop while remaining tradeable.
+* **Fee Management:**
+  * **Requirement:** Must hold ~$5–10 worth of **BNB** in the spot wallet.
+  * **Setting:** Enable "Pay fees with BNB" in Binance dashboard.
+  * *Reason:* Paying fees in USDT reduces a $12 buy to ~$11.98 of coin. This creates "dust" (fractional remainders) that cannot be sold completely. Paying in BNB ensures we hold exactly $12 worth of the asset, simplifying exit math.
+
+---
+
+## 3. The Strategy Toolkit (Refined)
+
+### A. Tiered Entry Modes (Solving "Analysis Paralysis")
+To prevent the bot from over-filtering and never trading, we use a tiered approach:
+* **Tier 1 (The MVP - "Dip Hunter"):**
+  * **Filters:** Price < VWAP (Daily) AND RSI (1h) < 35.
+  * **Trigger:** Price drops > 3% in 24h.
+  * *Goal:* Get the bot trading early to test the pipeline.
+* **Tier 2 (The "Smart" Filter - Phase 2):**
+  * Adds Sentiment Index and Volatility Squeeze logic.
+  * *Condition:* Only activated if Tier 1 proves profitable in Paper Mode.
+
+### B. New Technical Indicators
+1. **VWAP (Volume Weighted Average Price):**
+   * *Implementation:* Calculated from Daily OHLCV candles.
+   * *Rule:* **Only Buy if Price < VWAP.**
+   * *Why:* Ensures we are buying below the average institutional price for the day.
+2. **Per-Symbol Cooldown:**
+   * *Rule:* If `SOL` is sold (Profit or Loss), that symbol is locked for **4 Hours**.
+   * *Why:* Prevents "revenge trading" on a chopping or falling coin.
+
+### C. The Internal "Gatekeeper" Index
+Before any strategy executes, the "Market Weather" must be checked:
+* **Fear & Greed Index:** Only buy when sentiment is < 30 (Fear) or Neutral. Stop buying if > 80 (Extreme Greed).
+* **BTC Dominance:** Gauge if Altcoins are safe or if liquidity is moving back to Bitcoin.
+
+---
+
+## 4. Execution Logic: Weighted Scoring (Revised)
+
+Instead of a single "If/Else" statement, the bot uses a **Weighted Score** to decide trade size or validity.
+
+**Global Gatekeepers (Must be TRUE to trade):**
+1. **BTC Guard:** BTC has NOT dropped > 1.5% in the last 5 mins.
+2. **Wallet Check:** Available USDT > $12.
+3. **Slot Check:** Open Trades < 8.
+4. **Cooldown Check:** Symbol is not in the "Penalty Box" (last traded < 4h ago).
+
+**Weighted Score Table (Threshold = 5):**
+
+| Indicator | Weight | Condition |
+| :--- | :--- | :--- |
+| **RSI (1h)** | +3 | < 30 (Oversold) |
+| **Price Drop** | +2 | > 4% from 24h High |
+| **Market Trend** | +2 | BTC 1h Candle is Green |
+| **Sentiment** | +1 | Fear & Greed < 25 |
+| **VWAP Check** | **REQUIRED** | Price must be < Daily VWAP |
+
+**Logic:**
+* Score 0–4: Do nothing.
+* Score >= 5: **Buy ($12)**.
+
+---
+
+## 5. Security & Risk Management
+* **API Permissions:** `Read` + `Spot Trading` only. **WITHDRAWALS DISABLED.**
+* **IP Whitelisting:** Restrict API access to the VPS/Local IP only.
+* **Slippage Buffer:** Use Limit orders or calculate a 0.1% buffer for Market orders.
+* **Time Throttling:** Prevent the bot from blowing through all $80 in one "crash hour."
+
+---
+
+## 6. Exit Strategy (The "Sell" Brain)
+
+The exit logic is designed to maximize gains while preventing "Zombie Trades" (dead capital).
+
+### A. Dynamic Take Profit (Adjusted for Fees)
+* **Activation Trigger:** The bot begins active exit monitoring once a position hits **+3.5% profit** (Raised from 2.5% to cover fees/slippage).
+* **Trailing Stop-Loss Buffer:** **0.8%**.
+  * *Logic:* If price hits +5% and drops to +4.2%, **Market Sell**.
+* **The "All-Out" Rule:** To satisfy Binance's minimum trade requirement, the bot will always liquidate **100%** of the position. No partial scaling.
+
+### B. Technical Exit Signals (The "Smart Sell")
+The bot will force an exit regardless of the trailing stop if any of the following "Exhaustion" signals are met:
+* **Volume Climax:** `Current_Volume > (Average_Volume * 2)` on the 15m chart.
+* **RSI Exhaustion:** 1h RSI crosses above **75** (Deep Overbought territory).
+
+### C. Global Market Safety Switch (The "BTC Guard")
+* **Emergency Trigger:** If **BTC drops > 1.5% within 5 minutes**, the bot triggers an immediate **Market Sell** on all open Altcoin positions to avoid correlated flash crashes.
+
+### D. The "Smart Zombie" Protocol
+Fixed time-based exits can sell at the exact bottom. We add a trend check.
+* **Old Rule:** Sell if Open Time > 72h.
+* **New Rule:** Sell if Open Time > 72h **AND** RSI (1h) < 45.
+  * *Logic:* If the trade is old but RSI is > 45, it is currently recovering. Give it 12 more hours before killing it.
+* **Hard Stop-Loss:** A fixed **-7% floor**. This is the ultimate "emergency brake".
+
+---
+
+## 7. Development Phases (Updated)
+
+1. **Phase 1:** API Connectivity, Balance Fetching & **"Dust" Calculation**.
+2. **Phase 2:** The "Scout" Engine (Fetching Candles, calculating VWAP & RSI).
+3. **Phase 3:** **Dry Run Mode** (The "Paper" Phase).
+   * *Flag:* `const IS_LIVE = false;`
+   * Bot performs all logic (Scan -> Score -> Log) but skips the final `createOrder` API call.
+4. **Phase 4:** Live Testing with **1 Bullet** ($12 limit).
+5. **Phase 5:** Full Scale (8 Bullets enabled).
+
+---
+
+## 8. Database Schema (MongoDB/Mongoose)
+
+To track the 8 bullets and strategy performance, the following schema will be used:
+
+```javascript
+const TradeSchema = new mongoose.Schema({
+  bulletId: { type: Number, required: true, min: 1, max: 8 }, // Tracking the 8 bullets
+  symbol: { type: String, required: true }, // e.g., 'BTCUSDT'
+  status: { type: String, enum: ['OPEN', 'CLOSED'], default: 'OPEN' },
+  
+  // Entry Details
+  entryPrice: { type: Number, required: true },
+  quantity: { type: Number, required: true },
+  entryScore: { type: Number }, // Log the weighted score at time of buy
+  entryTime: { type: Date, default: Date.now },
+  
+  // Exit Details
+  exitPrice: { type: Number },
+  exitTime: { type: Date },
+  pnlNet: { type: Number }, // Profit/Loss after fees
+  exitReason: { type: String }, // e.g., 'TrailingStop', 'BTCGuard', 'SmartZombie'
+  
+  // State Tracking
+  highestPriceSeen: { type: Number }, // Updated every tick to manage Trailing Stop
+  isTrailingActive: { type: Boolean, default: false }
+}, { timestamps: true });
+
+
+..///////////........//////////////////////..................//////////////////
+graph TD
+    %% --- GLOBAL START ---
+    Start((Start Loop)) --> Gatekeepers
+
+    %% --- PHASE 1: GATEKEEPERS ---
+    subgraph Gatekeepers ["🛡️ Global Gatekeepers"]
+        direction TB
+        BTC_Check{"BTC Drop < 1.5%<br>(5min)?"}
+        Wallet_Check{"Balance > $12?"}
+        Slot_Check{"Open Trades < 8?"}
+    end
+
+    Gatekeepers --> BTC_Check
+    BTC_Check -- No (Crash) --> PanicMode[🔴 PANIC SELL ALL]
+    BTC_Check -- Yes --> Wallet_Check
+    Wallet_Check -- No --> Sleep[Sleep]
+    Wallet_Check -- Yes --> Slot_Check
+    Slot_Check -- No --> MonitorOnly[Skip Buying -> Monitor Only]
+    Slot_Check -- Yes --> Scout
+
+    %% --- PHASE 2: ENTRY LOGIC ---
+    subgraph Scout ["🔭 The Scout (Entry)"]
+        direction TB
+        Candidate[Fetch Top 50 Pairs] --> Filter1{"Price < VWAP?"}
+        Filter1 -- Yes --> Filter2{"RSI < 35?"}
+        Filter2 -- Yes --> Filter3{"Drop > 3%?"}
+        Filter3 -- Yes --> ScoreCalc[🧮 Calculate Weighted Score]
+        
+        ScoreCalc --> Decision{"Score >= 5?"}
+        Decision -- Yes --> Cooldown{"Cooldown Active?<br>(Last Trade < 4h)"}
+        Cooldown -- No --> BUY[🟢 BUY $12 BULLET]
+        Cooldown -- Yes --> Ignore[Ignore]
+    end
+
+    %% --- PHASE 3: EXIT LOGIC ---
+    subgraph Manager ["💼 Portfolio Manager (Exit)"]
+        direction TB
+        LoopTrades[Loop Open Bullets] --> HardStop{"Loss < -7%?"}
+        
+        HardStop -- Yes --> SELL_STOP[🔴 MARKET SELL (Stop Loss)]
+        HardStop -- No --> Trailing{"Profit > 3.5%<br>AND<br>Drop > 0.8%?"}
+        
+        Trailing -- Yes --> SELL_PROFIT[🟢 MARKET SELL (Take Profit)]
+        Trailing -- No --> Zombie{"Time > 72h<br>AND<br>RSI < 45?"}
+        
+        Zombie -- Yes --> SELL_ZOMBIE[⚪ MARKET SELL (Zombie Kill)]
+        Zombie -- No --> Hold[Hold Position]
+    end
+
+    %% --- CONNECTING THE LOOPS ---
+    MonitorOnly --> Manager
+    BUY --> Manager
+    Ignore --> Manager
+    Sleep --> Start
+    SELL_STOP --> UpdateDB[(Update MongoDB)]
+    SELL_PROFIT --> UpdateDB
+    SELL_ZOMBIE --> UpdateDB
+    UpdateDB --> Start
+    Hold --> Start
+
+    %% --- STYLING ---
+    classDef buy fill:#d4edda,stroke:#28a745,stroke-width:2px;
+    classDef sell fill:#f8d7da,stroke:#dc3545,stroke-width:2px;
+    classDef guard fill:#fff3cd,stroke:#ffc107,stroke-width:2px;
+    classDef db fill:#e2e3e5,stroke:#383d41,stroke-width:1px;
+
+    class BUY buy;
+    class SELL_STOP,SELL_PROFIT,SELL_ZOMBIE,PanicMode sell;
+    class Gatekeepers,BTC_Check guard;
+    class UpdateDB db;

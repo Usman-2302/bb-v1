@@ -6,12 +6,43 @@
 # Dependencies
 node_modules/
 
-# Logs
+# Runtime log files (generated at runtime)
 logs/
-*.log
-*.txt
+entry_log.txt
+exit_log.txt
+exit_log_v2.txt
+exit_log_v3.txt
+exit_log_v4.txt
+exit_debug_log.txt
+gates_log.txt
+live_test_log.txt
+ops_log.txt
+ops_debug.txt
+ops_debug_v2.txt
+paper_log.txt
+paper_log_v2.txt
+paper_log_v3.txt
+paper_log_v4.txt
+paper_log_final.txt
+risk_log.txt
+risk_log_v2.txt
+startup_log.txt
+startup_log_v2.txt
+output.txt
+summary.txt
+results_summary.txt
+validation_output.txt
+validation_latest.txt
+validation_recent.txt
+verify_exits.log
+verify_risk.log
+optimizer_15m_results.txt
+optimizer_15m_results2.txt
+optimizer_15m_results3.txt
+optimizer_15m_results4.txt
+optimizer_15m_results_final.txt
 
-# Data files (large, not needed in repo)
+# Data files (large binary/json, not needed in repo)
 data/historical/
 data/candles/
 data/backtest_results.json
